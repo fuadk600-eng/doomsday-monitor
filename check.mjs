@@ -34,7 +34,8 @@ function saveState(s) { fs.writeFileSync(STATE_FILE, JSON.stringify(s, null, 2) 
 
 async function readShows(page, date) {
   await page.goto(MOVIE_URL, { waitUntil: 'networkidle', timeout: 60000 });
-  await page.waitForSelector('main', { timeout: 30000 });
+   try { await page.waitForSelector('main', { timeout: 30000 }); }
+  catch { throw new Error('Title: ' + (await page.title()) + ' | Text: ' + (await page.locator('body').innerText().catch(() => '')).slice(0, 100)); }
   const pageText = await page.locator('main').innerText();
   const comingSoon = /closer to release/i.test(pageText);
 
@@ -93,7 +94,7 @@ async function main() {
   } catch (e) {
     await browser.close();
     console.error(e);
-    if (!state.errorNotified) {
+     if (!state.errorNotified || TEST_MODE) {
       await telegram(`⚠️ Doomsday monitor: site check e error hocche (${String(e.message).slice(0, 150)}). Ekbar nije check kore nin: ${MOVIE_URL}`);
       state.errorNotified = true; saveState(state);
     }
